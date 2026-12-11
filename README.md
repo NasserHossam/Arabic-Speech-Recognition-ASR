@@ -2,6 +2,8 @@
 
 > Fine-tuned Whisper ASR + Emotion Detection + Speaker Gender Classification + Keyword Spotting + Summarization
 
+[![Model on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Model-whisper--small--arabic--egyptian-FFD21E)](https://huggingface.co/NasserHossam/whisper-small-arabic-egyptian)
+
 ---
 
 ## 📋 Project Overview
@@ -16,7 +18,7 @@ Arabic Audio Input
        ▼
 ┌─────────────────────┐
 │   Whisper Small     │  Fine-tuned on FLEURS ar_eg
-│   Speech-to-Text    │  WER: 22.0%
+│   Speech-to-Text    │  WER: 24.6%
 └─────────────────────┘
        │
        ▼
@@ -58,9 +60,11 @@ Arabic-Speech-Recognition-ASR/
 └── README.md
 ```
 
-> **Note:** `model.safetensors` (782 MB) is not included due to GitHub file size limits.
-> The fine-tuned Whisper weights achieve **WER 21.8%** (test set) on FLEURS ar_eg.
-> The weights are currently stored as a private Kaggle dataset; ask the project owner for access, or retrain from scratch by running `notebooks/01_whisper_finetune_fleurs.ipynb` on Kaggle T4 GPU (~5.5 hours).
+> **Whisper weights:** `model.safetensors` (~970 MB) is too large for GitHub, so the fine-tuned model is published on Hugging Face: **[NasserHossam/whisper-small-arabic-egyptian](https://huggingface.co/NasserHossam/whisper-small-arabic-egyptian)** (test WER **24.6%** on FLEURS ar_eg).
+> Download it into `models/` with:
+> ```bash
+> hf download NasserHossam/whisper-small-arabic-egyptian --local-dir models/whisper-arabic-fleurs-final
+> ```
 
 ---
 
@@ -74,10 +78,10 @@ Arabic-Speech-Recognition-ASR/
 | Parameters | 244M |
 | Dataset | FLEURS ar_eg (Egyptian Arabic) |
 | Train samples | 2,104 |
-| Training steps | 1,400 (early stopping) |
+| Training steps | 1,600 (early stopping; best checkpoint at step 600) |
 | Learning rate | 5e-6 |
 | WER before fine-tuning | ~45–55% |
-| WER after fine-tuning | **21.8%** |
+| WER after fine-tuning | **24.6%** (test) |
 
 **Fine-tuning details:**
 - Data augmentation: Gaussian noise, time stretch, pitch shift, volume scaling, silence padding
@@ -142,20 +146,24 @@ Arabic-Speech-Recognition-ASR/
 | Model | WER |
 |---|---|
 | Whisper-small zero-shot (no fine-tuning) | ~45–55% (estimate, not benchmarked in this repo) |
-| Whisper-small fine-tuned on FLEURS ar_eg | **21.8%** |
+| Whisper-small fine-tuned on FLEURS ar_eg ([weights](https://huggingface.co/NasserHossam/whisper-small-arabic-egyptian)) | **24.6%** |
 
 ### Training Progress
 
-WER below is validation WER during training. The headline 21.8% is the test-set WER of the best checkpoint (training used load_best_model_at_end with metric_for_best_model=wer), evaluated on 427 FLEURS ar_eg test samples.
+WER below is validation WER during training of the published model. The headline 24.6% is the test-set WER of the best checkpoint (load_best_model_at_end with metric_for_best_model=wer), on 428 FLEURS ar_eg test samples. WER is computed after Arabic normalization (diacritics removed, letter variants unified, punctuation removed).
 
-| Step | Train Loss | Val Loss | Val WER |
-|---|---|---|---|
-| 200 | 20.07 | 0.540 | 23.1% |
-| 400 | 9.37 | 0.349 | 22.0% ← best |
-| 600 | 4.31 | 0.363 | 22.2% |
-| 800 | 1.61 | 0.391 | 22.1% |
-| 1000 | 0.58 | 0.414 | 22.3% |
-| 1400 | 0.09 | 0.468 | 22.6% ← early stop |
+| Step | Val Loss | Val WER |
+|---|---|---|
+| 200 | 0.655 | 24.9% |
+| 400 | 0.374 | 23.4% |
+| 600 | 0.381 | 23.0% ← best |
+| 800 | 0.401 | 23.7% |
+| 1000 | 0.430 | 23.8% |
+| 1200 | 0.452 | 23.3% |
+| 1400 | 0.465 | 23.4% |
+| 1600 | 0.472 | 23.5% ← early stop |
+
+An earlier run of the same notebook reported 21.8% test WER, but its weights were not kept. The published model was retrained with identical settings (Kaggle T4, transformers 4.57, datasets 3.6); the gap is run-to-run variance from random augmentation and data order. The notebook pins `datasets==3.6.0`, because FLEURS uses a loading script that datasets 4.x no longer runs.
 
 ### Emotion Detection
 
@@ -196,13 +204,10 @@ git clone https://github.com/NasserHossam/Arabic-Speech-Recognition-ASR
 cd Arabic-Speech-Recognition-ASR
 ```
 
-2. Place model files in the correct locations:
-```
-models/
-├── best_emotion_model.pth
-├── best_speaker_model.pth
-└── whisper-arabic-fleurs-final/
-    └── (all config files + model.safetensors)
+2. Download the Whisper weights from Hugging Face (the emotion and speaker models are already in `models/`):
+```bash
+pip install -U huggingface_hub
+hf download NasserHossam/whisper-small-arabic-egyptian --local-dir models/whisper-arabic-fleurs-final
 ```
 
 3. Open `notebooks/05-gradio-demo.ipynb` in VS Code.
@@ -210,6 +215,8 @@ models/
 4. Update paths in **Cell 10**:
 ```python
 WHISPER_PATH = './models/whisper-arabic-fleurs-final'
+# or load straight from the Hub, no download step needed:
+# WHISPER_PATH = 'NasserHossam/whisper-small-arabic-egyptian'
 ```
 
 5. Update paths in **Cell 14**:
